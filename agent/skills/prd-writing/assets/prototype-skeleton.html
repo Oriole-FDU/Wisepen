@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>原型：<需求名></title>
+<style>
+  /* 语义色近似值；改色只改这里 */
+  :root {
+    --background: #f7f9fb;   /* 画布 */
+    --surface: #ffffff;      /* 卡片/内容载体 */
+    --border: #d9e2ec;       /* 普通边框 */
+    --foreground: #1a2b3c;   /* 正文 */
+    --muted: #5b7186;        /* 辅助文字 */
+    --accent: #127abb;       /* 主操作 */
+    --accent-text: #0d5f8f;
+    --danger: #c62f3b;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+         background: var(--background); color: var(--foreground); }
+  /* 状态切换栏：评审走查异常处理维度用，不是产品界面的一部分 */
+  .state-bar { position: sticky; top: 0; display: flex; gap: 8px; align-items: center;
+               padding: 10px 16px; background: #10222f; color: #cfe3f2; font-size: 13px; }
+  .state-bar button { border: 1px solid #35566d; background: transparent; color: inherit;
+                      padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+  .state-bar button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .page { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+  .card { background: var(--surface); border: 1px solid var(--border);
+          border-radius: var(--radius); padding: 20px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .btn-primary { background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+                 padding: 8px 16px; cursor: pointer; }
+  .row { display: flex; justify-content: space-between; align-items: center;
+         padding: 12px 0; border-top: 1px solid var(--border); }
+  .row:first-of-type { border-top: 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .placeholder { border: 1.5px dashed var(--border); border-radius: var(--radius);
+                 padding: 32px; text-align: center; color: var(--muted); }
+  .skeleton { height: 18px; border-radius: 6px; margin: 12px 0;
+              background: linear-gradient(90deg, #e6edf3, #f2f6fa, #e6edf3); }
+  .error { color: var(--danger); }
+  .todo { background: #fff4d6; border: 1px dashed #d9a400; border-radius: 6px;
+          padding: 2px 8px; font-size: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="state-bar">
+  <span>原型状态：</span>
+  <button data-state="normal" class="active">正常</button>
+  <button data-state="loading">加载中</button>
+  <button data-state="empty">空数据</button>
+  <button data-state="error">请求失败</button>
+  <button data-state="forbidden">无权限</button>
+</div>
+
+<main class="page">
+  <h1>&lt;需求名&gt;</h1>
+  <div class="sub">对应 PRD：&lt;飞书 PRD 链接&gt; 第 3 节</div>
+
+  <!-- 正常态：按 PRD 功能点逐个落元素，文案用真实文案，假数据像真数据 -->
+  <section class="card" data-panel="normal">
+    <div class="row"><strong>示例条目一</strong><span class="muted">状态：已发布</span></div>
+    <div class="row"><strong>示例条目二</strong><span class="muted">状态：草稿</span></div>
+    <div class="row">
+      <span class="todo">待确认：此处文案/规则未定，见 PRD 附录：待确认问题</span>
+      <button class="btn-primary" title="原型：无后续">主操作</button>
+    </div>
+  </section>
+
+  <section class="card" data-panel="loading" hidden>
+    <div class="skeleton" style="width:60%"></div>
+    <div class="skeleton" style="width:85%"></div>
+    <div class="skeleton" style="width:40%"></div>
+  </section>
+
+  <section class="card" data-panel="empty" hidden>
+    <div class="placeholder">暂无数据<br /><span class="muted">空状态文案与引导操作按 PRD 异常处理填写</span></div>
+  </section>
+
+  <section class="card" data-panel="error" hidden>
+    <div class="placeholder error">加载失败，请重试<br />
+      <button class="btn-primary" title="原型：无后续" style="margin-top:12px">重试</button>
+    </div>
+  </section>
+
+  <section class="card" data-panel="forbidden" hidden>
+    <div class="placeholder">无访问权限<br /><span class="muted">权限边界按 PRD 业务规则填写</span></div>
+  </section>
+</main>
+
+<script>
+  // 状态可通过 ?state=normal|loading|empty|error|forbidden 直达，便于评审定位具体状态
+  function setState(s) {
+    document.querySelectorAll('.state-bar button').forEach(b => b.classList.toggle('active', b.dataset.state === s));
+    document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== s; });
+    const url = new URL(location.href); url.searchParams.set('state', s);
+    history.replaceState(null, '', url);
+  }
+  document.querySelectorAll('.state-bar button').forEach(btn =>
+    btn.addEventListener('click', () => setState(btn.dataset.state)));
+  const init = new URLSearchParams(location.search).get('state');
+  if (init && document.querySelector(`[data-panel="${init}"]`)) setState(init);
+</script>
+</body>
+</html>
